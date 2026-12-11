@@ -1,0 +1,617 @@
+/* =========================================================================
+   CINEMATIC 2.5D SPRING-BOUNCE SHOWCASE CAROUSEL
+   (Full-bleed responsive stage, peeking neighbors, inner parallax, linear() spring)
+   ========================================================================= */
+
+/* Tactile hover / press / focus-visible feedback (natural-interactions) */
+.spring-btn,
+.spring-arrow,
+.cat-filter-btn,
+.filmstrip-btn {
+  transition: transform 240ms ease-out, scale 180ms ease-out, border-color 200ms ease, background-color 200ms ease, color 200ms ease, box-shadow 220ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spring-btn,
+  .spring-arrow,
+  .cat-filter-btn,
+  .filmstrip-btn {
+    transition: transform 340ms linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1), scale 260ms linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1), border-color 200ms ease, background-color 200ms ease, color 200ms ease, box-shadow 220ms ease;
+  }
+}
+
+.spring-btn:active,
+.spring-arrow:active,
+.cat-filter-btn:active,
+.filmstrip-btn:active {
+  scale: 0.96;
+}
+
+.showcase-header-wrap {
+  width: min(1480px, calc(100vw - clamp(1.6rem, 5.5vw, 6rem)));
+  margin: 0 auto;
+}
+
+.showcase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.2rem 2rem;
+  margin-bottom: clamp(1.1rem, 2.2dvh, 1.7rem);
+}
+
+.showcase-nav-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.showcase-counter {
+  font-family: var(--font-display);
+  font-size: clamp(1.04rem, 1.3vw, 1.36rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-gold);
+}
+
+.showcase-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.spring-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 50px;
+  min-height: 48px;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background-color: var(--bg-panel-elev);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.spring-arrow:hover {
+  border-color: var(--accent-gold);
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  box-shadow: 0 8px 26px rgba(242, 207, 53, 0.25);
+  transform: translateY(-2px);
+}
+
+/* Category Filter Pills */
+.cat-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.48rem;
+  margin-bottom: clamp(1.35rem, 2.6dvh, 2.1rem);
+}
+
+.cat-filter-btn {
+  min-height: 44px;
+  padding: 0.54rem 1.12rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background-color: var(--bg-panel);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: clamp(0.86rem, 0.98vw, 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cat-filter-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  transform: translateY(-1px);
+}
+
+.cat-filter-btn[aria-pressed="true"] {
+  border-color: var(--accent-gold);
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  box-shadow: 0 6px 22px rgba(242, 207, 53, 0.24);
+}
+
+/* =========================================================================
+   FULL-BLEED 2.5D SPRING STAGE (Peeking side cards + 3D perspective)
+   ========================================================================= */
+.spring-stage-outer {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  padding: clamp(0.6rem, 1.5dvh, 1.4rem) 0 clamp(1.4rem, 2.8dvh, 2.4rem);
+  perspective: 1600px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.spring-stage-outer.is-dragging {
+  cursor: grabbing;
+}
+
+/* Subtle left/right obsidian edge fades so peeking cards melt luxuriously */
+.spring-stage-outer::before,
+.spring-stage-outer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: clamp(1.5rem, 7vw, 8rem);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.spring-stage-outer::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg-obsidian) 0%, rgba(11, 12, 16, 0.65) 45%, transparent 100%);
+}
+
+.spring-stage-outer::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg-obsidian) 0%, rgba(11, 12, 16, 0.65) 45%, transparent 100%);
+}
+
+.spring-stage {
+  position: relative;
+  width: 100%;
+  min-height: clamp(490px, 54dvh, 640px);
+  transform-style: preserve-3d;
+  transition: height 280ms ease-out;
+}
+
+.spring-stage:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -4px;
+}
+
+.spring-slide {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(1160px, 78vw);
+  visibility: hidden;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+.spring-slide.is-visible {
+  visibility: visible;
+}
+
+.spring-slide:not(.is-center) {
+  cursor: pointer;
+}
+
+/* Floating side circular quick-arrows on wide screens */
+.stage-float-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 35;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(242, 207, 53, 0.45);
+  border-radius: 50%;
+  background-color: rgba(12, 14, 21, 0.88);
+  color: var(--accent-gold);
+  font-size: 1.35rem;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 280ms ease-out, background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage-float-arrow {
+    transition: transform 360ms linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+  }
+}
+
+.stage-float-arrow:hover {
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  border-color: var(--accent-gold);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.stage-float-arrow:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.stage-float-prev { left: clamp(0.85rem, 2.4vw, 2.5rem); }
+.stage-float-next { right: clamp(0.85rem, 2.4vw, 2.5rem); }
+
+/* =========================================================================
+   CINEMATIC SPOTLIGHT CARD INSIDE EACH SPRING SLIDE
+   ========================================================================= */
+.stage-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3.2rem);
+  padding: clamp(1.4rem, 2.5vw, 2.55rem);
+  border: 1px solid rgba(244, 240, 232, 0.16);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(24, 28, 42, 0.97), rgba(13, 16, 24, 0.99));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(244, 240, 232, 0.12);
+  overflow: hidden;
+  transition: border-color 280ms ease;
+}
+
+.spring-slide.is-center .stage-card {
+  border-color: rgba(242, 207, 53, 0.44);
+}
+
+/* Dynamic soft spotlight glow behind active card */
+.stage-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--mx, 30%) var(--my, 30%), rgba(242, 207, 53, 0.08), transparent 58%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.spring-slide.is-center .stage-card:hover::before {
+  opacity: 1;
+}
+
+/* Clickable Original Imweb Thumbnail Stage with Inner Parallax */
+.stage-thumb-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid rgba(242, 207, 53, 0.36);
+  background-color: #101114;
+  aspect-ratio: 4 / 3;
+  text-decoration: none;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
+  transition: border-color 240ms ease, box-shadow 260ms ease;
+}
+
+.stage-thumb-link:hover {
+  border-color: var(--accent-gold);
+  box-shadow: 0 24px 58px rgba(0, 0, 0, 0.65);
+}
+
+.stage-thumb-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.4rem;
+  will-change: transform;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.stage-thumb-link.is-cover img {
+  object-fit: cover;
+  object-position: top center;
+  padding: 0;
+  width: 108%;
+  height: 108%;
+}
+
+.stage-open-pill {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 3;
+  padding: 0.46rem 0.95rem;
+  border: 1px solid rgba(242, 207, 53, 0.68);
+  border-radius: 8px;
+  background-color: rgba(11, 12, 16, 0.88);
+  color: var(--accent-gold);
+  font-size: 0.86rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  transition: background-color 200ms ease, color 200ms ease, transform 240ms ease-out;
+}
+
+.stage-thumb-link:hover .stage-open-pill {
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  transform: translateY(-2px);
+}
+
+/* Detailed Content Side */
+.stage-detail {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.85rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.stage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.stage-cat-tag {
+  padding: 0.24rem 0.7rem;
+  border: 1px solid rgba(242, 207, 53, 0.44);
+  border-radius: 5px;
+  background-color: rgba(242, 207, 53, 0.14);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.stage-num-tag {
+  padding: 0.24rem 0.6rem;
+  border-radius: 5px;
+  background-color: rgba(244, 240, 232, 0.1);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.stage-badge {
+  padding: 0.22rem 0.58rem;
+  border-radius: 5px;
+  background-color: rgba(244, 240, 232, 0.14);
+  color: var(--ink-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.stage-badge-new { background-color: rgba(255, 90, 84, 0.22); color: #ff948f; }
+.stage-badge-ai { background-color: rgba(242, 207, 53, 0.22); color: var(--accent-gold); }
+
+.stage-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.62rem, 2.55vw, 2.85rem);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  color: var(--ink-primary);
+  word-break: keep-all;
+}
+
+.stage-sub {
+  margin: 0;
+  font-size: clamp(1.02rem, 1.26vw, 1.34rem);
+  font-weight: 700;
+  color: var(--accent-gold);
+  word-break: keep-all;
+}
+
+.stage-desc {
+  margin: 0;
+  font-size: clamp(0.96rem, 1.14vw, 1.18rem);
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  word-break: keep-all;
+}
+
+.stage-points {
+  margin: 0;
+  padding: 0.95rem 1.15rem 0.95rem 2.15rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background-color: rgba(11, 12, 16, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  font-size: clamp(0.9rem, 1.04vw, 1.06rem);
+  line-height: 1.54;
+  color: var(--ink-primary);
+  word-break: keep-all;
+}
+
+.stage-points strong {
+  color: var(--accent-gold);
+}
+
+.stage-actions {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+/* =========================================================================
+   CLICKABLE MINI THUMBNAIL FILMSTRIP BELOW STAGE
+   ========================================================================= */
+.filmstrip-wrap {
+  width: min(1480px, calc(100vw - clamp(1.6rem, 5.5vw, 6rem)));
+  margin: 0 auto;
+}
+
+.thumb-filmstrip {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  padding: 0.35rem 0 0.6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 207, 53, 0.35) transparent;
+}
+
+.filmstrip-btn {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 11.5rem;
+  max-width: 15.5rem;
+  min-height: 60px;
+  padding: 0.42rem 0.78rem 0.54rem 0.48rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  background-color: var(--bg-panel);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.filmstrip-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+  transform: translateY(-2px);
+}
+
+.filmstrip-btn[aria-current="true"] {
+  border-color: rgba(242, 207, 53, 0.82);
+  background-color: rgba(242, 207, 53, 0.14);
+  color: var(--ink-primary);
+  transform: translateY(-2px);
+}
+
+.filmstrip-btn[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.55rem 0;
+  border-block-end: 3px solid var(--accent-gold);
+  border-radius: 2px;
+}
+
+.filmstrip-mini {
+  flex: none;
+  width: 3.3rem;
+  height: 2.9rem;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: #101114;
+  border: 1px solid rgba(244, 240, 232, 0.15);
+}
+
+.filmstrip-mini img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.filmstrip-txt { display: flex; flex-direction: column; min-width: 0; }
+.filmstrip-num { font-family: var(--font-display); font-size: 0.72rem; font-weight: 700; color: var(--accent-gold); }
+.filmstrip-name { font-size: 0.82rem; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* =========================================================================
+   RESPONSIVE STAGE TUNING (Tablet <= 1080px & Mobile <= 760px)
+   ========================================================================= */
+@media (max-width: 1080px) {
+  .spring-slide {
+    width: min(760px, 86vw);
+  }
+
+  .stage-card {
+    grid-template-columns: 1fr;
+    gap: 1.35rem;
+  }
+
+  .stage-float-arrow {
+    width: 46px;
+    height: 46px;
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .spring-stage-outer::before,
+  .spring-stage-outer::after {
+    width: 1.2rem;
+  }
+
+  .stage-float-arrow {
+    display: none;
+  }
+
+  .spring-slide {
+    width: 86vw;
+  }
+
+  .stage-card {
+    padding: 1.05rem;
+    border-radius: 16px;
+    gap: 1.05rem;
+  }
+
+  .stage-title {
+    font-size: clamp(1.38rem, 6.2vw, 1.75rem);
+  }
+
+  .stage-sub {
+    font-size: 0.95rem;
+  }
+
+  .stage-desc {
+    font-size: 0.9rem;
+    line-height: 1.58;
+  }
+
+  .stage-points {
+    padding: 0.78rem 0.9rem 0.78rem 1.8rem;
+    font-size: 0.85rem;
+  }
+
+  .stage-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .showcase-nav-cluster {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cat-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .cat-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filmstrip-btn {
+    min-width: 10rem;
+  }
+}
